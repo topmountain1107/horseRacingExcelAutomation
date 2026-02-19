@@ -1,0 +1,20 @@
+
+Excellent. I have been trying to teach myself how to do it for a few months and it did work for several weeks but recently it just stopped and was flashing up with errors. I think if you review the files against my project it ?should? make sense and be easy to rectify the errors and then add the additional improvements
+
+
+I'm not overly familiar with python, but just to summerise, each day I download lots of different horse acing date for the following days racing.
+
+The master sheet, will pull data into the tabs relating to each individual sheet, to be honest it doesn't need to pull it all through, its mainly the daily runners tab that I use, so will be happy if this can be populated by pulling through the relevant data from the other csv files. I found that if I set up the other tabs it was easier to set up formulas to get the data I wanted onto 1 tab and pull it through.
+6:25 PM
+
+Hope that make sense? The ideally I would like to download the CSV files, load my master worksheet, click a button or refresh and it populates all the new data and scores using the formula/scoring from the my betting rules word document?
+
+Yeah, it doesn't have to look pretty. The master sheet is pretty much set up, it takes me about 30 minutes to do it manually if I get an error, sometimes it just works so I can only assume the issue arises through the use if chat GPT to sort my files, I genuinely think if you review the files and criteria I've set out, it shouldn't take too long....fingers crossed. Then moving forward, once I have it up and running, I'm hoping to then produce a second sheet that will analyse results based on my scoring system.
+
+Now I just want to check how this works as I've had some bids for £20-30 but they either don't speak English in the chat or have withdrawn once they have discovered it is gambling related. Just want to make sure when you say negotiable that you're not going to tell me it will cost hundreds...
+6:41 PM
+
+Do I wait until I see your work and test it or award the project then go from there?
+
+
+Hi Joel, I'm not entirely sure that this is what I'm looking for. If you look at the Daily Runners tab on the spreadsheet attached, this is the tab I want fixing. The other tabs are just the data that is contained in the other spreadsheets that I download. If the other spreadsheets are cleaned and all contain the exact same horses, then in theory, The daily runners tab should be able to populate all the data I chose in each column by pulling it from the other spreadsheets, for example, the horse Glenmuick on row 36 will be on row 36 on all spreadsheets. This way I should then be able to pull data about all the horses running, from several sources, into one tab, then in this Daily Runners tab my formulas will calculate scores for each horse.
