@@ -6,7 +6,7 @@ echo.
 echo Processing your racing data...
 echo.
 
-call env\Scripts\activate.bat && python "c:\Users\1\Videos\British\process_racing_data.py"
+call env\Scripts\activate.bat && python process_racing_data.py
 
 if %ERRORLEVEL% NEQ 0 (
     echo.

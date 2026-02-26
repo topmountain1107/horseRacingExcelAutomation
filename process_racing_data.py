@@ -1,16 +1,28 @@
 import pandas as pd
 import os
+import sys
 import warnings
 warnings.filterwarnings('ignore')
 
-INPUT_FOLDER = r"c:\Users\1\Videos\British"
-OUTPUT_FILE = r"c:\Users\1\Videos\British\Racing_Output.xlsx"
+# Get script directory (handle PyInstaller)
+if getattr(sys, 'frozen', False):
+    SCRIPT_DIR = os.path.dirname(sys.executable)
+else:
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+INPUT_FOLDER = os.path.join(SCRIPT_DIR, 'data')
+OUTPUT_FILE = os.path.join(SCRIPT_DIR, 'Racing_Output.xlsx')
 
 def load_csv_files():
     files = {}
-    for f in os.listdir(INPUT_FOLDER):
-        if not f.endswith('.csv'):
-            continue
+    if not os.path.exists(INPUT_FOLDER):
+        raise FileNotFoundError(f"Data folder not found: {INPUT_FOLDER}\nPlease create a 'data' folder next to the executable and add CSV files.")
+    
+    csv_files = [f for f in os.listdir(INPUT_FOLDER) if f.endswith('.csv')]
+    if not csv_files:
+        raise FileNotFoundError(f"No CSV files found in: {INPUT_FOLDER}")
+    
+    for f in csv_files:
         path = os.path.join(INPUT_FOLDER, f)
         df = pd.read_csv(path, encoding='utf-8', on_bad_lines='skip')
         
@@ -28,6 +40,12 @@ def load_csv_files():
             files['extra'] = df
         elif 'StatAttackStallion' in f:
             files['stallion'] = df
+    
+    required = ['cards', 'or_report', 'weight_report', 'jockey', 'trainer', 'extra']
+    missing = [r for r in required if r not in files]
+    if missing:
+        raise FileNotFoundError(f"Missing required CSV files: {', '.join(missing)}\nFound files: {', '.join(files.keys())}")
+    
     return files
 
 def standardize_and_sync(files):
@@ -173,7 +191,6 @@ def calculate_or_vs_weight(df):
     if 'OfficialRating' not in df.columns or 'Weight_Pounds' not in df.columns:
         return df
     
-    # Group by race (Track + RaceTime) to compare horses in the same race
     for (track, race_time), group in df.groupby(['Track', 'RaceTime']):
         for idx in group.index:
             horse_or = df.loc[idx, 'OfficialRating']
@@ -182,26 +199,19 @@ def calculate_or_vs_weight(df):
             if pd.isna(horse_or) or pd.isna(horse_wt):
                 continue
             
-            # Find other horses in same race with same weight
             same_weight_rivals = group[(group['Weight_Pounds'] == horse_wt) & (group.index != idx)]
             
             if len(same_weight_rivals) > 0:
-                # Calculate OR advantage vs best rival at same weight
                 max_rival_or = same_weight_rivals['OfficialRating'].max()
                 or_advantage = horse_or - max_rival_or
                 
-                # Apply scoring rules
                 if or_advantage >= 10:
-                    df.loc[idx, 'OR vs Weight'] = 2
+                    df.loc[idx, 'OR vs Weight'] = 3
                 elif or_advantage >= 5:
+                    df.loc[idx, 'OR vs Weight'] = 2
+                elif or_advantage >= 1:
                     df.loc[idx, 'OR vs Weight'] = 1
-                elif or_advantage >= 0:
-                    df.loc[idx, 'OR vs Weight'] = 0
-                else:  # or_advantage < 0 (disadvantage)
-                    df.loc[idx, 'OR vs Weight'] = -1
     
-    # Add OR vs Weight to Raw Score
-    df['Raw Score'] += df['OR vs Weight']
     return df
 
 def calculate_breeding_score(df):
@@ -292,40 +302,48 @@ def create_daily_runners(df):
     return output
 
 def main():
-    print("Loading CSV files...")
-    files = load_csv_files()
-    print(f"Loaded {len(files)} files: {list(files.keys())}")
-    
-    print("\nStandardizing and syncing horses...")
-    files = standardize_and_sync(files)
-    
-    print("\nMerging all data...")
-    df = merge_all_data(files)
-    print(f"Merged data: {len(df)} rows")
-    
-    print("\nCalculating scores...")
-    df = calculate_raw_score(df)
-    df = calculate_or_vs_weight(df)
-    df = calculate_breeding_score(df)
-    
-    print("\nCreating Daily Runners output...")
-    df_daily = create_daily_runners(df)
-    
-    print("\nExporting to Excel...")
-    with pd.ExcelWriter(OUTPUT_FILE, engine='openpyxl') as writer:
-        df_daily.to_excel(writer, sheet_name='Daily Runners', index=False)
+    try:
+        print("Loading CSV files...")
+        files = load_csv_files()
+        print(f"Loaded {len(files)} files: {list(files.keys())}")
         
-        for key, data in files.items():
-            sheet_name = key.replace('_', ' ').title()
-            data.to_excel(writer, sheet_name=sheet_name, index=False)
-    
-    print(f"\nComplete! Output saved to: {OUTPUT_FILE}")
-    print(f"Total horses: {len(df_daily)}")
-    print(f"Average Raw Score: {df_daily['Raw Score'].mean():.2f}")
-    print(f"Average Breeding Score: {df_daily['Breeding'].mean():.2f}")
-    print(f"Average Total Score: {df_daily['Total Score'].mean():.2f}")
-    
-    os.startfile(OUTPUT_FILE)
+        print("\nStandardizing and syncing horses...")
+        files = standardize_and_sync(files)
+        
+        print("\nMerging all data...")
+        df = merge_all_data(files)
+        print(f"Merged data: {len(df)} rows")
+        
+        print("\nCalculating scores...")
+        df = calculate_raw_score(df)
+        df = calculate_or_vs_weight(df)
+        df = calculate_breeding_score(df)
+        
+        print("\nCreating Daily Runners output...")
+        df_daily = create_daily_runners(df)
+        
+        print("\nExporting to Excel...")
+        with pd.ExcelWriter(OUTPUT_FILE, engine='openpyxl') as writer:
+            df_daily.to_excel(writer, sheet_name='Daily Runners', index=False)
+            
+            for key, data in files.items():
+                sheet_name = key.replace('_', ' ').title()
+                data.to_excel(writer, sheet_name=sheet_name, index=False)
+        
+        print(f"\nComplete! Output saved to: {OUTPUT_FILE}")
+        print(f"Total horses: {len(df_daily)}")
+        print(f"Average Raw Score: {df_daily['Raw Score'].mean():.2f}")
+        print(f"Average Breeding Score: {df_daily['Breeding'].mean():.2f}")
+        print(f"Average Total Score: {df_daily['Total Score'].mean():.2f}")
+        
+        os.startfile(OUTPUT_FILE)
+    except Exception as e:
+        import traceback
+        error_msg = f"ERROR: {str(e)}\n\nDetails:\n{traceback.format_exc()}"
+        print(error_msg)
+        with open(os.path.join(SCRIPT_DIR, 'error_log.txt'), 'w') as f:
+            f.write(error_msg)
+        input("\nPress Enter to exit...")
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
